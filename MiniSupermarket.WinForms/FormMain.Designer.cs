@@ -18,6 +18,7 @@ namespace MiniSupermarket.WinForms
             lblTitle = new Label();
             btnCategories = new Button();
             btnCustomers = new Button();
+            btnLogout = new Button();
             SuspendLayout();
             // lblTitle
             lblTitle.AutoSize = true;
@@ -39,18 +40,26 @@ namespace MiniSupermarket.WinForms
             btnCustomers.Text = "Quản lý Khách hàng";
             btnCustomers.UseVisualStyleBackColor = true;
             btnCustomers.Click += btnCustomers_Click;
+            // btnLogout
+            btnLogout.Location = new Point(70, 205);
+            btnLogout.Name = "btnLogout";
+            btnLogout.Size = new Size(300, 45);
+            btnLogout.Text = "Đăng xuất";
+            btnLogout.UseVisualStyleBackColor = true;
+            btnLogout.Click += btnLogout_Click;
             // FormMain
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(440, 230);
+            ClientSize = new Size(440, 275);
             Controls.Add(lblTitle);
             Controls.Add(btnCategories);
             Controls.Add(btnCustomers);
+            Controls.Add(btnLogout);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             Name = "FormMain";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Mini SuperMarket";
+            Text = "SafeFood - Mini SuperMarket";
             ResumeLayout(false);
             PerformLayout();
         }
@@ -58,5 +67,6 @@ namespace MiniSupermarket.WinForms
         private Label lblTitle;
         private Button btnCategories;
         private Button btnCustomers;
+        private Button btnLogout;
     }
 }

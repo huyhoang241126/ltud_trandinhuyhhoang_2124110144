@@ -33,8 +33,20 @@ namespace MiniSupermarket.WinForms
                     // Mở Form quản lý chính (menu Nhóm hàng / Khách hàng) và ẩn Form đăng nhập đi
                     FormMain mainForm = new FormMain();
                     this.Hide();
-                    mainForm.ShowDialog();
-                    this.Close(); // Đóng hẳn ứng dụng khi form chính tắt
+                    var result = mainForm.ShowDialog();
+
+                    if (result == DialogResult.Retry)
+                    {
+                        // Người dùng bấm Đăng xuất: hiện lại màn hình đăng nhập
+                        txtUser.Clear();
+                        txtPass.Clear();
+                        this.Show();
+                        txtUser.Focus();
+                    }
+                    else
+                    {
+                        this.Close(); // Đóng hẳn ứng dụng khi form chính tắt
+                    }
                 }
                 else
                 {

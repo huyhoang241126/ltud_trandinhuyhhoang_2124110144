@@ -72,7 +72,7 @@ namespace MiniSupermarket.WinForms
             MaximizeBox = false;
             Name = "FormLogin";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Đăng nhập - Mini SuperMarket";
+            Text = "Đăng nhập - SafeFood Mini SuperMarket";
             ResumeLayout(false);
             PerformLayout();
         }
