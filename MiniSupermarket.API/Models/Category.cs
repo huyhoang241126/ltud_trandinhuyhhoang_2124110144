@@ -4,26 +4,23 @@ using System.Text.Json.Serialization;
 
 namespace MiniSupermarket.API.Models
 {
-    // Lớp biểu diễn thực thể Nhóm hàng (ví dụ: Thịt heo sạch, Trứng tươi...) - ánh xạ bảng Categories trong SQL Server
-    [Table("Categories")] // Đặt tên bảng rõ ràng trong SQL Server
+    /// <summary>Nhóm hàng (thịt heo, thịt bò, trứng gà, trứng vịt...). Ánh xạ bảng [Categories].</summary>
+    [Table("Categories")]
     public class Category
     {
-        // Mã định danh nhóm hàng (Khóa chính, tự động tăng Identity 1,1)
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int CategoryId { get; set; }
 
-        // Tên nhóm hàng (Bắt buộc, tối đa 100 ký tự)
         [Required(ErrorMessage = "Tên nhóm hàng không được để trống!")]
-        [StringLength(100, ErrorMessage = "Tên nhóm hàng không vượt quá 100 ký tự")]
+        [StringLength(100, ErrorMessage = "Tên nhóm hàng không vượt quá 100 ký tự!")]
         public string CategoryName { get; set; } = string.Empty;
 
-        // Mô tả chi tiết về nhóm hàng (Có thể để trống)
-        [StringLength(255, ErrorMessage = "Mô tả không vượt quá 255 ký tự")]
+        [StringLength(255)]
         public string? Description { get; set; }
 
-        // Quan hệ 1 - N: Một nhóm hàng có nhiều sản phẩm
-        [JsonIgnore] // Tránh lỗi lặp vòng vô tận khi serialize JSON
-        public virtual ICollection<Product>? Products { get; set; }
+        // Quan hệ 1-N. [JsonIgnore] tránh lặp vòng khi serialize JSON
+        [JsonIgnore]
+        public virtual ICollection<Product> Products { get; set; } = new List<Product>();
     }
 }

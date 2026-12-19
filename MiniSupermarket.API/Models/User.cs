@@ -1,0 +1,33 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace MiniSupermarket.API.Models
+{
+    /// <summary>Tài khoản nhân viên SafeFood. Ánh xạ bảng [Users].</summary>
+    [Table("Users")]
+    public class User
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int UserId { get; set; }
+
+        [Required(ErrorMessage = "Tên tài khoản không được để trống!")]
+        [StringLength(50, ErrorMessage = "Tên tài khoản không vượt quá 50 ký tự!")]
+        public string Username { get; set; } = string.Empty;
+
+        // Mật khẩu lưu dạng chữ thường (theo đề bài, để xem được khi kiểm thử)
+        [Required(ErrorMessage = "Mật khẩu không được để trống!")]
+        public string PasswordHash { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Họ tên không được để trống!")]
+        [StringLength(100, ErrorMessage = "Họ tên không vượt quá 100 ký tự!")]
+        public string FullName { get; set; } = string.Empty;
+
+        // Admin, Cashier (Thu ngân), Warehouse (Thủ kho)
+        [Required(ErrorMessage = "Vai trò không được để trống!")]
+        [StringLength(50)]
+        public string Role { get; set; } = string.Empty;
+
+        public bool IsActive { get; set; } = true;
+    }
+}

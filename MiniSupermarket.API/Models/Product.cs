@@ -1,38 +1,47 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace MiniSupermarket.API.Models
 {
-    // Lớp biểu diễn thực thể Sản phẩm (thịt sạch, trứng tươi...) - ánh xạ bảng Products trong SQL Server
+    /// <summary>Sản phẩm thịt sạch / trứng tươi và tồn kho. Ánh xạ bảng [Products].</summary>
     [Table("Products")]
     public class Product
     {
-        // Mã sản phẩm (Khóa chính, tự động tăng)
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int ProductId { get; set; }
 
-        // Mã vạch sản phẩm (Bắt buộc, không trùng nhau - xem HasIndex trong SupermarketDbContext)
-        [Required(ErrorMessage = "Mã vạch sản phẩm không được trống")]
-        [StringLength(50)]
+        [Required(ErrorMessage = "Mã vạch không được để trống!")]
+        [StringLength(50, ErrorMessage = "Mã vạch không vượt quá 50 ký tự!")]
         public string Barcode { get; set; } = string.Empty;
 
-        // Tên sản phẩm (Bắt buộc)
-        [Required(ErrorMessage = "Tên sản phẩm không được để trống")]
-        [StringLength(150)]
+        [Required(ErrorMessage = "Tên sản phẩm không được để trống!")]
+        [StringLength(150, ErrorMessage = "Tên sản phẩm không vượt quá 150 ký tự!")]
         public string ProductName { get; set; } = string.Empty;
 
-        // Giá bán
+        // Đơn vị bán: Khay, Vỉ, Hộp, Con, Kg...
+        [StringLength(20)]
+        public string Unit { get; set; } = "Khay";
+
         [Column(TypeName = "decimal(18,2)")]
+        [Range(0, double.MaxValue, ErrorMessage = "Giá bán phải lớn hơn hoặc bằng 0!")]
         public decimal Price { get; set; }
 
-        // Số lượng tồn kho
+        [Range(0, int.MaxValue, ErrorMessage = "Số lượng tồn kho không được âm!")]
         public int StockQuantity { get; set; }
 
-        // Khóa ngoại liên kết tới bảng Categories
+        // Bài tập 2: thuộc tính tính toán, không lưu vào CSDL
+        [NotMapped]
+        public bool IsLowStock => StockQuantity <= 20;
+
+        [Required]
         public int CategoryId { get; set; }
 
-        [ForeignKey("CategoryId")]
+        [ForeignKey(nameof(CategoryId))]
         public virtual Category? Category { get; set; }
+
+        [JsonIgnore]
+        public virtual ICollection<OrderDetail> OrderDetails { get; set; } = new List<OrderDetail>();
     }
 }

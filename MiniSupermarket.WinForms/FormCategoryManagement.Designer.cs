@@ -2,179 +2,87 @@ namespace MiniSupermarket.WinForms
 {
     partial class FormCategoryManagement
     {
-        private System.ComponentModel.IContainer components = null;
+        private System.ComponentModel.IContainer? components = null;
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
-            {
-                components.Dispose();
-            }
+            if (disposing && components != null) components.Dispose();
             base.Dispose(disposing);
         }
 
         private void InitializeComponent()
         {
-            lblTitle = new Label();
-            lblKeyword = new Label();
-            txtKeyword = new TextBox();
-            btnSearch = new Button();
-            btnLoad = new Button();
             dgvCategories = new DataGridView();
-            lblId = new Label();
-            txtId = new TextBox();
-            lblName = new Label();
-            txtCategoryName = new TextBox();
-            lblDesc = new Label();
-            txtDescription = new TextBox();
-            btnAdd = new Button();
-            btnUpdate = new Button();
-            btnDelete = new Button();
+            pnlInput = new TableLayoutPanel();
+            pnlButtons = new FlowLayoutPanel();
+            lblId = new Label(); lblName = new Label(); lblDesc = new Label(); lblSearch = new Label();
+            txtCategoryId = new TextBox(); txtCategoryName = new TextBox();
+            txtDescription = new TextBox(); txtSearch = new TextBox();
+            btnLoad = new Button(); btnAdd = new Button(); btnUpdate = new Button();
+            btnDelete = new Button(); btnSearch = new Button();
             ((System.ComponentModel.ISupportInitialize)dgvCategories).BeginInit();
             SuspendLayout();
-            // lblTitle
-            lblTitle.AutoSize = true;
-            lblTitle.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
-            lblTitle.Location = new Point(12, 9);
-            lblTitle.Name = "lblTitle";
-            lblTitle.Text = "QUẢN LÝ NHÓM HÀNG";
-            // lblKeyword
-            lblKeyword.AutoSize = true;
-            lblKeyword.Location = new Point(12, 52);
-            lblKeyword.Name = "lblKeyword";
-            lblKeyword.Text = "Từ khóa:";
-            // txtKeyword
-            txtKeyword.Location = new Point(90, 48);
-            txtKeyword.Name = "txtKeyword";
-            txtKeyword.Size = new Size(300, 23);
-            // btnSearch
-            btnSearch.Location = new Point(400, 46);
-            btnSearch.Name = "btnSearch";
-            btnSearch.Size = new Size(90, 28);
-            btnSearch.Text = "Tìm kiếm";
-            btnSearch.UseVisualStyleBackColor = true;
-            btnSearch.Click += btnSearch_Click;
-            // btnLoad
-            btnLoad.Location = new Point(500, 46);
-            btnLoad.Name = "btnLoad";
-            btnLoad.Size = new Size(90, 28);
-            btnLoad.Text = "Tải lại";
-            btnLoad.UseVisualStyleBackColor = true;
-            btnLoad.Click += btnLoad_Click;
-            // dgvCategories
-            dgvCategories.AllowUserToAddRows = false;
-            dgvCategories.AllowUserToDeleteRows = false;
-            dgvCategories.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            dgvCategories.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvCategories.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvCategories.Location = new Point(12, 85);
-            dgvCategories.MultiSelect = false;
+
+            lblId.AutoSize = true; lblId.Text = "Mã nhóm:";
+            lblName.AutoSize = true; lblName.Text = "Tên nhóm:";
+            lblDesc.AutoSize = true; lblDesc.Text = "Mô tả:";
+            lblSearch.AutoSize = true; lblSearch.Text = "Từ khóa:";
+            txtCategoryId.Name = "txtCategoryId"; txtCategoryId.ReadOnly = true; txtCategoryId.Width = 80;
+            txtCategoryName.Name = "txtCategoryName"; txtCategoryName.Width = 260;
+            txtDescription.Name = "txtDescription"; txtDescription.Width = 260;
+            txtSearch.Name = "txtSearch"; txtSearch.Width = 160;
+
+            pnlInput.ColumnCount = 4;
+            pnlInput.Dock = DockStyle.Top;
+            pnlInput.Height = 120;
+            pnlInput.Padding = new Padding(8);
+            pnlInput.Controls.Add(lblId, 0, 0);
+            pnlInput.Controls.Add(txtCategoryId, 1, 0);
+            pnlInput.Controls.Add(lblSearch, 2, 0);
+            pnlInput.Controls.Add(txtSearch, 3, 0);
+            pnlInput.Controls.Add(lblName, 0, 1);
+            pnlInput.Controls.Add(txtCategoryName, 1, 1);
+            pnlInput.Controls.Add(lblDesc, 0, 2);
+            pnlInput.Controls.Add(txtDescription, 1, 2);
+
+            btnLoad.Name = "btnLoad"; btnLoad.Text = "Tải lại"; btnLoad.Width = 80;
+            btnAdd.Name = "btnAdd"; btnAdd.Text = "Thêm mới"; btnAdd.Width = 80;
+            btnUpdate.Name = "btnUpdate"; btnUpdate.Text = "Cập nhật"; btnUpdate.Width = 80;
+            btnDelete.Name = "btnDelete"; btnDelete.Text = "Xóa"; btnDelete.Width = 80;
+            btnSearch.Name = "btnSearch"; btnSearch.Text = "Tìm kiếm"; btnSearch.Width = 80;
+            pnlButtons.Dock = DockStyle.Top;
+            pnlButtons.Height = 44;
+            pnlButtons.Padding = new Padding(8, 6, 0, 0);
+            pnlButtons.Controls.Add(btnLoad);
+            pnlButtons.Controls.Add(btnAdd);
+            pnlButtons.Controls.Add(btnUpdate);
+            pnlButtons.Controls.Add(btnDelete);
+            pnlButtons.Controls.Add(btnSearch);
+
             dgvCategories.Name = "dgvCategories";
+            dgvCategories.Dock = DockStyle.Fill;
             dgvCategories.ReadOnly = true;
-            dgvCategories.RowHeadersVisible = false;
+            dgvCategories.AllowUserToAddRows = false;
             dgvCategories.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvCategories.Size = new Size(860, 250);
-            dgvCategories.CellClick += dgvCategories_CellClick;
-            // lblId
-            lblId.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            lblId.AutoSize = true;
-            lblId.Location = new Point(12, 358);
-            lblId.Name = "lblId";
-            lblId.Text = "Mã nhóm hàng:";
-            // txtId
-            txtId.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            txtId.Location = new Point(130, 354);
-            txtId.Name = "txtId";
-            txtId.ReadOnly = true;
-            txtId.Size = new Size(120, 23);
-            // lblName
-            lblName.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            lblName.AutoSize = true;
-            lblName.Location = new Point(12, 393);
-            lblName.Name = "lblName";
-            lblName.Text = "Tên nhóm hàng:";
-            // txtCategoryName
-            txtCategoryName.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            txtCategoryName.Location = new Point(130, 389);
-            txtCategoryName.Name = "txtCategoryName";
-            txtCategoryName.Size = new Size(350, 23);
-            // lblDesc
-            lblDesc.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            lblDesc.AutoSize = true;
-            lblDesc.Location = new Point(12, 428);
-            lblDesc.Name = "lblDesc";
-            lblDesc.Text = "Mô tả:";
-            // txtDescription
-            txtDescription.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            txtDescription.Location = new Point(130, 424);
-            txtDescription.Name = "txtDescription";
-            txtDescription.Size = new Size(350, 23);
-            // btnAdd
-            btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            btnAdd.Location = new Point(540, 350);
-            btnAdd.Name = "btnAdd";
-            btnAdd.Size = new Size(120, 32);
-            btnAdd.Text = "Thêm";
-            btnAdd.UseVisualStyleBackColor = true;
-            btnAdd.Click += btnAdd_Click;
-            // btnUpdate
-            btnUpdate.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            btnUpdate.Location = new Point(540, 388);
-            btnUpdate.Name = "btnUpdate";
-            btnUpdate.Size = new Size(120, 32);
-            btnUpdate.Text = "Cập nhật";
-            btnUpdate.UseVisualStyleBackColor = true;
-            btnUpdate.Click += btnUpdate_Click;
-            // btnDelete
-            btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            btnDelete.Location = new Point(540, 426);
-            btnDelete.Name = "btnDelete";
-            btnDelete.Size = new Size(120, 32);
-            btnDelete.Text = "Xóa";
-            btnDelete.UseVisualStyleBackColor = true;
-            btnDelete.Click += btnDelete_Click;
-            // FormCategoryManagement
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(884, 480);
-            Controls.Add(lblTitle);
-            Controls.Add(lblKeyword);
-            Controls.Add(txtKeyword);
-            Controls.Add(btnSearch);
-            Controls.Add(btnLoad);
+            dgvCategories.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+            AutoScaleMode = AutoScaleMode.None;
+            ClientSize = new Size(804, 521);
             Controls.Add(dgvCategories);
-            Controls.Add(lblId);
-            Controls.Add(txtId);
-            Controls.Add(lblName);
-            Controls.Add(txtCategoryName);
-            Controls.Add(lblDesc);
-            Controls.Add(txtDescription);
-            Controls.Add(btnAdd);
-            Controls.Add(btnUpdate);
-            Controls.Add(btnDelete);
+            Controls.Add(pnlButtons);
+            Controls.Add(pnlInput);
             Name = "FormCategoryManagement";
-            StartPosition = FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.CenterParent;
             Text = "Quản lý Nhóm hàng";
-            Load += FormCategoryManagement_Load;
             ((System.ComponentModel.ISupportInitialize)dgvCategories).EndInit();
             ResumeLayout(false);
-            PerformLayout();
         }
 
-        private Label lblTitle;
-        private Label lblKeyword;
-        private TextBox txtKeyword;
-        private Button btnSearch;
-        private Button btnLoad;
         private DataGridView dgvCategories;
-        private Label lblId;
-        private TextBox txtId;
-        private Label lblName;
-        private TextBox txtCategoryName;
-        private Label lblDesc;
-        private TextBox txtDescription;
-        private Button btnAdd;
-        private Button btnUpdate;
-        private Button btnDelete;
+        private TableLayoutPanel pnlInput;
+        private FlowLayoutPanel pnlButtons;
+        private Label lblId, lblName, lblDesc, lblSearch;
+        private TextBox txtCategoryId, txtCategoryName, txtDescription, txtSearch;
+        private Button btnLoad, btnAdd, btnUpdate, btnDelete, btnSearch;
     }
 }

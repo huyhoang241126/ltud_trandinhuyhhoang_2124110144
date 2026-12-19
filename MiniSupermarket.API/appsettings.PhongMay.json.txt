@@ -1,0 +1,6 @@
+// Dùng khi thực hành ở phòng máy (đăng nhập bằng tài khoản sa). Chép nội dung ConnectionStrings sang appsettings.json
+// Trước đó chạy trong SSMS:  ALTER LOGIN sa WITH PASSWORD = '123456';
+"ConnectionStrings": {
+  "DefaultConnection": "Server=.;Database=SafeFoodMiniSupermarketDb;User Id=sa;Password=123456;MultipleActiveResultSets=true;TrustServerCertificate=True"
+}
+// Nếu dùng SQL Express: đổi Server=. thành Server=.\\SQLEXPRESS

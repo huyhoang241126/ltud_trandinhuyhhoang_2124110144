@@ -1,205 +1,88 @@
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Windows.Forms;
 
 namespace MiniSupermarket.WinForms
 {
+    /// <summary>Quản lý Nhóm hàng - gọi API /api/categories (dữ liệu lưu SQL Server).</summary>
     public partial class FormCategoryManagement : Form
     {
-        // Tạo HttpClient có gắn kèm Bearer Token bảo mật (Port API cấu hình trong ApiClientService.BaseUrl)
-        private HttpClient GetAuthenticatedClient()
-        {
-            var client = new HttpClient
-            {
-                BaseAddress = new Uri(ApiClientService.BaseUrl)
-            };
-
-            // Đính kèm Token vào Header theo chuẩn Bearer Authentication
-            if (!string.IsNullOrEmpty(SessionManager.JwtToken))
-            {
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
-            }
-            return client;
-        }
-
         public FormCategoryManagement()
         {
             InitializeComponent();
+
+            Load += async (_, _) => await LoadDataAsync();
+            btnLoad.Click += async (_, _) => await LoadDataAsync();
+            btnAdd.Click += async (_, _) => await AddAsync();
+            btnUpdate.Click += async (_, _) => await UpdateAsync();
+            btnDelete.Click += async (_, _) => await DeleteAsync();
+            btnSearch.Click += async (_, _) => await SearchAsync();
+            dgvCategories.SelectionChanged += (_, _) => ShowSelected();
+            btnDelete.Enabled = Session.CanDelete;   // chỉ Admin được xóa
+            btnAdd.Enabled = btnUpdate.Enabled = Session.CanManageCategories;
         }
 
-        // Sự kiện Form vừa bật lên: Tự động tải dữ liệu từ API lên bảng
-        private async void FormCategoryManagement_Load(object sender, EventArgs e)
-        {
-            // Phân quyền giao diện: Cashier chỉ được xem / tìm kiếm, Admin mới được Thêm / Sửa / Xóa
-            if (SessionManager.CurrentRole != "Admin")
-            {
-                btnAdd.Enabled = false;
-                btnUpdate.Enabled = false;
-                btnDelete.Enabled = false;
-                btnAdd.Text = "Thêm (Admin)";
-                btnUpdate.Text = "Sửa (Admin)";
-                btnDelete.Text = "Xóa (Admin)";
-            }
-            this.Text = $"Quản lý Nhóm hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
-
-            await LoadDataAsync();
-        }
-
-        // Hàm dùng chung: Gọi API GET lấy danh sách và đổ lên DataGridView
         private async Task LoadDataAsync()
         {
             try
             {
-                // Gửi request GET tới endpoint "categories", tự động giải tuần tự hóa chuỗi JSON thành List<CategoryDto>
-                using var client = GetAuthenticatedClient(); // Sử dụng client đã gắn Bearer Token
-                var categories = await client.GetFromJsonAsync<List<CategoryDto>>("categories");
-                dgvCategories.DataSource = categories; // Gán nguồn dữ liệu cho bảng hiển thị
+                var list = await ApiClient.Http.GetFromJsonAsync<List<Category>>("categories", ApiClient.Json);
+                dgvCategories.DataSource = list;
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Lỗi quyền truy cập hoặc mất kết nối: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            catch (Exception ex) { MessageBox.Show("Không kết nối được API: " + ex.Message); }
         }
 
-        // Nút Tải lại dữ liệu (Refresh)
-        private async void btnLoad_Click(object sender, EventArgs e)
+        private void ShowSelected()
         {
-            await LoadDataAsync();
+            if (dgvCategories.CurrentRow?.DataBoundItem is Category c)
+            {
+                txtCategoryId.Text = c.CategoryId.ToString();
+                txtCategoryName.Text = c.CategoryName;
+                txtDescription.Text = c.Description;
+            }
         }
 
-        // Sự kiện khi click vào một dòng trên DataGridView: Đưa dữ liệu lên các ô nhập (TextBox) để chuẩn bị Sửa/Xóa
-        private void dgvCategories_CellClick(object sender, DataGridViewCellEventArgs e)
+        private Category? ReadForm()
         {
-            if (e.RowIndex >= 0)
+            if (string.IsNullOrWhiteSpace(txtCategoryName.Text))
             {
-                DataGridViewRow row = dgvCategories.Rows[e.RowIndex];
-                txtId.Text = row.Cells["CategoryId"].Value?.ToString() ?? string.Empty;
-                txtCategoryName.Text = row.Cells["CategoryName"].Value?.ToString() ?? string.Empty;
-                txtDescription.Text = row.Cells["Description"]?.Value?.ToString() ?? string.Empty;
+                MessageBox.Show("Tên nhóm hàng không được để trống!");
+                return null;
             }
+            return new Category { CategoryName = txtCategoryName.Text.Trim(), Description = txtDescription.Text.Trim() };
         }
 
-        // Nút THÊM MỚI (CREATE): Gửi dữ liệu POST lên Web API
-        private async void btnAdd_Click(object sender, EventArgs e)
+        private async Task AddAsync()
         {
-            var newCat = new
-            {
-                CategoryName = txtCategoryName.Text,
-                Description = txtDescription.Text
-            };
-
-            // Gửi request POST kèm theo đối tượng dạng JSON
-            using var client = GetAuthenticatedClient();
-            var response = await client.PostAsJsonAsync("categories", newCat);
-            if (response.IsSuccessStatusCode)
-            {
-                MessageBox.Show("Thêm mới thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await LoadDataAsync(); // Tải lại danh sách mới
-                ClearInputs();         // Xóa sạch ô nhập
-            }
-            else
-            {
-                MessageBox.Show("Thêm mới thất bại!\n" + await ApiClientService.GetErrorMessageAsync(response, "Vui lòng kiểm tra lại thông tin."), "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
+            var c = ReadForm(); if (c == null) return;
+            var res = await ApiClient.Http.PostAsJsonAsync("categories", c);
+            if (res.IsSuccessStatusCode) { MessageBox.Show("Thêm thành công!"); await LoadDataAsync(); }
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
 
-        // Nút CẬP NHẬT (UPDATE): Gửi dữ liệu PUT lên Web API theo ID
-        private async void btnUpdate_Click(object sender, EventArgs e)
+        private async Task UpdateAsync()
         {
-            if (string.IsNullOrEmpty(txtId.Text))
-            {
-                MessageBox.Show("Vui lòng chọn nhóm hàng cần sửa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int id = int.Parse(txtId.Text);
-            var updateCat = new
-            {
-                CategoryId = id,
-                CategoryName = txtCategoryName.Text,
-                Description = txtDescription.Text
-            };
-
-            // Gửi request PUT kèm ID trên đường dẫn URI
-            using var client = GetAuthenticatedClient();
-            var response = await client.PutAsJsonAsync($"categories/{id}", updateCat);
-            if (response.IsSuccessStatusCode)
-            {
-                MessageBox.Show("Cập nhật thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await LoadDataAsync();
-                ClearInputs();
-            }
-            else
-            {
-                MessageBox.Show("Cập nhật thất bại!\n" + await ApiClientService.GetErrorMessageAsync(response, "Vui lòng kiểm tra lại thông tin."), "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
+            if (!int.TryParse(txtCategoryId.Text, out var id)) { MessageBox.Show("Hãy chọn một nhóm hàng!"); return; }
+            var c = ReadForm(); if (c == null) return;
+            var res = await ApiClient.Http.PutAsJsonAsync($"categories/{id}", c);
+            if (res.IsSuccessStatusCode) { MessageBox.Show("Cập nhật thành công!"); await LoadDataAsync(); }
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
 
-        // Nút XÓA (DELETE): Gửi request DELETE lên Web API theo ID
-        private async void btnDelete_Click(object sender, EventArgs e)
+        private async Task DeleteAsync()
         {
-            if (string.IsNullOrEmpty(txtId.Text))
-            {
-                MessageBox.Show("Vui lòng chọn nhóm hàng cần xóa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int id = int.Parse(txtId.Text);
-            var confirm = MessageBox.Show($"Bạn có chắc muốn xóa nhóm hàng ID = {id}?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm == DialogResult.Yes)
-            {
-                using var client = GetAuthenticatedClient();
-                var response = await client.DeleteAsync($"categories/{id}");
-                if (response.IsSuccessStatusCode)
-                {
-                    MessageBox.Show("Xóa thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    await LoadDataAsync();
-                    ClearInputs();
-                }
-                else
-                {
-                    MessageBox.Show("Xóa thất bại!\n" + await ApiClientService.GetErrorMessageAsync(response, "Vui lòng thử lại."), "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            }
+            if (!int.TryParse(txtCategoryId.Text, out var id)) { MessageBox.Show("Hãy chọn một nhóm hàng!"); return; }
+            if (MessageBox.Show("Xóa nhóm hàng này?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            var res = await ApiClient.Http.DeleteAsync($"categories/{id}");
+            if (res.IsSuccessStatusCode) { MessageBox.Show("Đã xóa!"); await LoadDataAsync(); }
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
 
-        // Nút TÌM KIẾM (SEARCH): Gọi API lọc danh mục theo từ khóa Query String
-        private async void btnSearch_Click(object sender, EventArgs e)
+        private async Task SearchAsync()
         {
-            string keyword = txtKeyword.Text.Trim();
-            if (string.IsNullOrEmpty(keyword))
-            {
-                await LoadDataAsync(); // Nếu ô tìm kiếm trống thì tải lại toàn bộ
-                return;
-            }
-
-            try
-            {
-                // Gọi API dạng: GET /api/categories/search?keyword=abc
-                using var client = GetAuthenticatedClient();
-                var result = await client.GetFromJsonAsync<List<CategoryDto>>($"categories/search?keyword={Uri.EscapeDataString(keyword)}");
-                dgvCategories.DataSource = result;
-            }
-            catch (Exception)
-            {
-                MessageBox.Show("Không tìm thấy kết quả phù hợp!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+            if (string.IsNullOrWhiteSpace(txtSearch.Text)) { await LoadDataAsync(); return; }
+            var res = await ApiClient.Http.GetAsync("categories/search?keyword=" + Uri.EscapeDataString(txtSearch.Text));
+            if (res.IsSuccessStatusCode)
+                dgvCategories.DataSource = await res.Content.ReadFromJsonAsync<List<Category>>(ApiClient.Json);
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
-
-        // Hàm phụ trợ: Xóa trắng các ô nhập liệu sau khi thao tác xong
-        private void ClearInputs()
-        {
-            txtId.Text = "";
-            txtCategoryName.Text = "";
-            txtDescription.Text = "";
-        }
-    }
-
-    // Lớp DTO trung gian tại Client hứng dữ liệu JSON trả về từ Server
-    public class CategoryDto
-    {
-        public int CategoryId { get; set; }
-        public string CategoryName { get; set; } = string.Empty;
-        public string? Description { get; set; }
     }
 }

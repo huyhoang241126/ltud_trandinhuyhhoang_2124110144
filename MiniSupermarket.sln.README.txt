@@ -1,0 +1,2 @@
+Tạo solution trong Visual Studio: File > New > Blank Solution, rồi Add > Existing Project cho 2 file .csproj
+(hoặc chạy: dotnet new sln -n SafeFoodMiniSupermarket && dotnet sln add MiniSupermarket.API MiniSupermarket.WinForms)

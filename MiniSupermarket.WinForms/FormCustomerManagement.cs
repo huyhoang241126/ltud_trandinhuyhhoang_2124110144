@@ -1,218 +1,104 @@
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Windows.Forms;
 
 namespace MiniSupermarket.WinForms
 {
+    /// <summary>Quản lý Khách hàng thân thiết - gọi API /api/customers.</summary>
     public partial class FormCustomerManagement : Form
     {
-        // Tạo HttpClient có gắn kèm Bearer Token bảo mật (Port API cấu hình trong ApiClientService.BaseUrl)
-        private HttpClient GetAuthenticatedClient()
-        {
-            var client = new HttpClient
-            {
-                BaseAddress = new Uri(ApiClientService.BaseUrl)
-            };
-
-            // Đính kèm Token vào Header theo chuẩn Bearer Authentication
-            if (!string.IsNullOrEmpty(SessionManager.JwtToken))
-            {
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
-            }
-            return client;
-        }
-
         public FormCustomerManagement()
         {
             InitializeComponent();
-        }
-
-        // Tự động tải danh sách khách hàng khi mở Form
-        private async void FormCustomerManagement_Load(object sender, EventArgs e)
-        {
+            cboMembershipRank.Items.AddRange(new object[] { "Chuẩn", "Bạc", "Vàng", "Bạch Kim" });
             cboMembershipRank.SelectedIndex = 0;
 
-            // Phân quyền giao diện: Chỉ Admin mới được phép thao tác nút Xóa khách hàng
-            if (SessionManager.CurrentRole != "Admin")
-            {
-                btnDelete.Enabled = false;
-                btnDelete.Text = "Xóa (Chỉ Admin)";
-            }
-
-            // Hiển thị thông tin vai trò đang đăng nhập trên tiêu đề Form
-            this.Text = $"Quản lý Khách hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
-
-            await LoadCustomersAsync();
+            Load += async (_, _) => await LoadDataAsync();
+            btnLoad.Click += async (_, _) => await LoadDataAsync();
+            btnAdd.Click += async (_, _) => await AddAsync();
+            btnUpdate.Click += async (_, _) => await UpdateAsync();
+            btnDelete.Click += async (_, _) => await DeleteAsync();
+            btnSearch.Click += async (_, _) => await SearchAsync();
+            dgvCustomers.SelectionChanged += (_, _) => ShowSelected();
+            btnDelete.Enabled = Session.CanDelete;   // chỉ Admin được xóa
+            btnAdd.Enabled = btnUpdate.Enabled = Session.CanManageCustomers;
         }
 
-        // Hàm dùng chung: Gọi API GET lấy danh sách khách hàng đổ lên DataGridView
-        private async Task LoadCustomersAsync()
+        private async Task LoadDataAsync()
         {
             try
             {
-                using var client = GetAuthenticatedClient(); // Sử dụng client đã gắn Bearer Token
-                var customers = await client.GetFromJsonAsync<List<CustomerDto>>("customers");
-                dgvCustomers.DataSource = customers;
+                dgvCustomers.DataSource = await ApiClient.Http.GetFromJsonAsync<List<Customer>>("customers", ApiClient.Json);
             }
-            catch (Exception ex)
+            catch (Exception ex) { MessageBox.Show("Không kết nối được API: " + ex.Message); }
+        }
+
+        private void ShowSelected()
+        {
+            if (dgvCustomers.CurrentRow?.DataBoundItem is Customer c)
             {
-                MessageBox.Show("Lỗi quyền truy cập hoặc mất kết nối: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                txtCustomerId.Text = c.CustomerId.ToString();
+                txtCustomerName.Text = c.CustomerName;
+                txtPhoneNumber.Text = c.PhoneNumber;
+                txtAddress.Text = c.Address;
+                txtRewardPoints.Text = c.RewardPoints.ToString();
+                cboMembershipRank.SelectedItem = c.MembershipRank;
             }
         }
 
-        // Nút Tải lại danh sách
-        private async void btnLoad_Click(object sender, EventArgs e)
+        private Customer? ReadForm()
         {
-            await LoadCustomersAsync();
-        }
-
-        // Khi click vào một dòng trên DataGridView: Hiển thị dữ liệu lên các ô nhập liệu
-        private void dgvCustomers_CellClick(object sender, DataGridViewCellEventArgs e)
-        {
-            if (e.RowIndex >= 0)
+            if (string.IsNullOrWhiteSpace(txtCustomerName.Text) || string.IsNullOrWhiteSpace(txtPhoneNumber.Text))
             {
-                DataGridViewRow row = dgvCustomers.Rows[e.RowIndex];
-                txtCustomerId.Text = row.Cells["CustomerId"].Value?.ToString() ?? string.Empty;
-                txtCustomerName.Text = row.Cells["CustomerName"].Value?.ToString() ?? string.Empty;
-                txtPhoneNumber.Text = row.Cells["PhoneNumber"].Value?.ToString() ?? string.Empty;
-                txtAddress.Text = row.Cells["Address"].Value?.ToString() ?? string.Empty;
-                txtRewardPoints.Text = row.Cells["RewardPoints"].Value?.ToString() ?? "0";
-                cboMembershipRank.Text = row.Cells["MembershipRank"].Value?.ToString() ?? "Chuẩn";
+                MessageBox.Show("Họ tên và số điện thoại không được để trống!");
+                return null;
             }
-        }
-
-        // Nút THÊM MỚI (CREATE)
-        private async void btnAdd_Click(object sender, EventArgs e)
-        {
-            int.TryParse(txtRewardPoints.Text, out int points);
-            var newCustomer = new
+            if (!int.TryParse(txtRewardPoints.Text, out var points) || points < 0)
+            {
+                MessageBox.Show("Điểm thưởng phải là số nguyên không âm!");
+                return null;
+            }
+            return new Customer
             {
                 CustomerName = txtCustomerName.Text.Trim(),
                 PhoneNumber = txtPhoneNumber.Text.Trim(),
                 Address = txtAddress.Text.Trim(),
                 RewardPoints = points,
-                MembershipRank = string.IsNullOrWhiteSpace(cboMembershipRank.Text) ? "Chuẩn" : cboMembershipRank.Text
+                MembershipRank = cboMembershipRank.SelectedItem?.ToString() ?? "Chuẩn"
             };
-
-            using var client = GetAuthenticatedClient();
-            var response = await client.PostAsJsonAsync("customers", newCustomer);
-            if (response.IsSuccessStatusCode)
-            {
-                MessageBox.Show("Thêm khách hàng mới thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await LoadCustomersAsync();
-                ClearInputs();
-            }
-            else
-            {
-                MessageBox.Show("Thêm mới thất bại!\n" + await ApiClientService.GetErrorMessageAsync(response, "Kiểm tra lại thông tin hoặc số điện thoại bị trùng."), "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
         }
 
-        // Nút CẬP NHẬT (UPDATE)
-        private async void btnUpdate_Click(object sender, EventArgs e)
+        private async Task AddAsync()
         {
-            if (string.IsNullOrEmpty(txtCustomerId.Text))
-            {
-                MessageBox.Show("Vui lòng chọn khách hàng cần sửa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int id = int.Parse(txtCustomerId.Text);
-            int.TryParse(txtRewardPoints.Text, out int points);
-            var updateCustomer = new
-            {
-                CustomerId = id,
-                CustomerName = txtCustomerName.Text.Trim(),
-                PhoneNumber = txtPhoneNumber.Text.Trim(),
-                Address = txtAddress.Text.Trim(),
-                RewardPoints = points,
-                MembershipRank = string.IsNullOrWhiteSpace(cboMembershipRank.Text) ? "Chuẩn" : cboMembershipRank.Text
-            };
-
-            using var client = GetAuthenticatedClient();
-            var response = await client.PutAsJsonAsync($"customers/{id}", updateCustomer);
-            if (response.IsSuccessStatusCode)
-            {
-                MessageBox.Show("Cập nhật khách hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await LoadCustomersAsync();
-                ClearInputs();
-            }
-            else
-            {
-                MessageBox.Show("Cập nhật thất bại!\n" + await ApiClientService.GetErrorMessageAsync(response, "Vui lòng kiểm tra lại thông tin."), "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
+            var c = ReadForm(); if (c == null) return;
+            var res = await ApiClient.Http.PostAsJsonAsync("customers", c);
+            if (res.IsSuccessStatusCode) { MessageBox.Show("Thêm khách hàng thành công!"); await LoadDataAsync(); }
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
 
-        // Nút XÓA (DELETE)
-        private async void btnDelete_Click(object sender, EventArgs e)
+        private async Task UpdateAsync()
         {
-            if (string.IsNullOrEmpty(txtCustomerId.Text))
-            {
-                MessageBox.Show("Vui lòng chọn khách hàng cần xóa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int id = int.Parse(txtCustomerId.Text);
-            var confirm = MessageBox.Show($"Bạn có chắc muốn xóa khách hàng ID = {id}?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm == DialogResult.Yes)
-            {
-                using var client = GetAuthenticatedClient();
-                var response = await client.DeleteAsync($"customers/{id}");
-                if (response.IsSuccessStatusCode)
-                {
-                    MessageBox.Show("Xóa khách hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    await LoadCustomersAsync();
-                    ClearInputs();
-                }
-                else
-                {
-                    MessageBox.Show("Xóa thất bại!\n" + await ApiClientService.GetErrorMessageAsync(response, "Vui lòng thử lại."), "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            }
+            if (!int.TryParse(txtCustomerId.Text, out var id)) { MessageBox.Show("Hãy chọn một khách hàng!"); return; }
+            var c = ReadForm(); if (c == null) return;
+            var res = await ApiClient.Http.PutAsJsonAsync($"customers/{id}", c);
+            if (res.IsSuccessStatusCode) { MessageBox.Show("Cập nhật thành công!"); await LoadDataAsync(); }
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
 
-        // Nút TÌM KIẾM (SEARCH theo Tên hoặc Số điện thoại)
-        private async void btnSearch_Click(object sender, EventArgs e)
+        private async Task DeleteAsync()
         {
-            string keyword = txtKeyword.Text.Trim();
-            if (string.IsNullOrEmpty(keyword))
-            {
-                await LoadCustomersAsync();
-                return;
-            }
-
-            try
-            {
-                using var client = GetAuthenticatedClient();
-                var result = await client.GetFromJsonAsync<List<CustomerDto>>($"customers/search?keyword={Uri.EscapeDataString(keyword)}");
-                dgvCustomers.DataSource = result;
-            }
-            catch (Exception)
-            {
-                MessageBox.Show("Không tìm thấy khách hàng phù hợp!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+            if (!int.TryParse(txtCustomerId.Text, out var id)) { MessageBox.Show("Hãy chọn một khách hàng!"); return; }
+            if (MessageBox.Show("Xóa khách hàng này?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            var res = await ApiClient.Http.DeleteAsync($"customers/{id}");
+            if (res.IsSuccessStatusCode) { MessageBox.Show("Đã xóa!"); await LoadDataAsync(); }
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
 
-        // Hàm phụ trợ: Xóa trắng các ô nhập liệu
-        private void ClearInputs()
+        private async Task SearchAsync()
         {
-            txtCustomerId.Text = "";
-            txtCustomerName.Text = "";
-            txtPhoneNumber.Text = "";
-            txtAddress.Text = "";
-            txtRewardPoints.Text = "0";
-            cboMembershipRank.SelectedIndex = 0;
+            if (string.IsNullOrWhiteSpace(txtSearch.Text)) { await LoadDataAsync(); return; }
+            var res = await ApiClient.Http.GetAsync("customers/search?keyword=" + Uri.EscapeDataString(txtSearch.Text));
+            if (res.IsSuccessStatusCode)
+                dgvCustomers.DataSource = await res.Content.ReadFromJsonAsync<List<Customer>>(ApiClient.Json);
+            else MessageBox.Show(await ApiClient.ReadErrorAsync(res));
         }
-    }
-
-    // Lớp DTO trung gian tại Client hứng dữ liệu JSON trả về từ Server
-    public class CustomerDto
-    {
-        public int CustomerId { get; set; }
-        public string CustomerName { get; set; } = string.Empty;
-        public string PhoneNumber { get; set; } = string.Empty;
-        public string? Address { get; set; }
-        public int RewardPoints { get; set; }
-        public string MembershipRank { get; set; } = "Chuẩn";
     }
 }

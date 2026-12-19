@@ -1,74 +1,84 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
-using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using MiniSupermarket.API.Data;
 
 namespace MiniSupermarket.API.Controllers
 {
-    [Route("api/[controller]")] // Định tuyến cơ sở: /api/auth
+    public class LoginRequest
+    {
+        public string Username { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    [Route("api/[controller]")]
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly IConfiguration _configuration;
+        private readonly SupermarketDbContext _context;
+        private readonly IConfiguration _config;
 
-        public AuthController(IConfiguration configuration)
+        public AuthController(SupermarketDbContext context, IConfiguration config)
         {
-            _configuration = configuration;
+            _context = context;
+            _config = config;
         }
 
-        // Endpoint Đăng nhập: POST /api/auth/login
+        // POST /api/auth/login
         [HttpPost("login")]
-        public IActionResult Login([FromBody] LoginRequestDto request)
+        [AllowAnonymous]
+        public async Task<IActionResult> Login([FromBody] LoginRequest req)
         {
-            // Kiểm tra tài khoản mẫu (Trong thực tế sẽ truy vấn qua EF Core / SQL Server)
-            if (request.Username == "admin" && request.Password == "123456")
+            if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Password))
+                return BadRequest(new { message = "Vui lòng nhập tên đăng nhập và mật khẩu!" });
+
+            var user = await _context.Users.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Username == req.Username);
+
+            if (user == null || user.PasswordHash != req.Password)
+                return Unauthorized(new { message = "Sai tên đăng nhập hoặc mật khẩu!" });
+            if (!user.IsActive)
+                return StatusCode(403, new { message = "Tài khoản đã bị khóa!" });
+
+            var claims = new[]
             {
-                var token = GenerateJwtToken(request.Username, "Admin");
-                return Ok(new { success = true, token = token, role = "Admin" });
-            }
-            else if (request.Username == "cashier" && request.Password == "123456")
-            {
-                var token = GenerateJwtToken(request.Username, "Cashier");
-                return Ok(new { success = true, token = token, role = "Cashier" });
-            }
-
-            // Trả về mã 401 nếu sai thông tin đăng nhập
-            return Unauthorized(new { success = false, message = "Sai tài khoản hoặc mật khẩu!" });
-        }
-
-        // Hàm phụ trợ: Sinh chuỗi JWT Token có chữ ký bảo mật HS256
-        private string GenerateJwtToken(string username, string role)
-        {
-            var tokenHandler = new JwtSecurityTokenHandler();
-
-            // Lấy khóa bí mật từ appsettings.json (hoặc dùng khóa mặc định nếu chưa cấu hình)
-            var key = Encoding.ASCII.GetBytes(_configuration["JwtSettings:Secret"] ?? "SupermarketSecretKeyDoAnMonHoc2026SecureString!!");
-
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(new[]
-                {
-                    new Claim(ClaimTypes.Name, username),
-                    new Claim(ClaimTypes.Role, role)
-                }),
-                Expires = DateTime.UtcNow.AddHours(2), // Thời hạn sống của token là 2 tiếng
-                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+                new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+                new Claim(ClaimTypes.Name, user.Username),
+                new Claim(ClaimTypes.Role, user.Role)
             };
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JwtSettings:Secret"]!));
+            var hours = int.TryParse(_config["JwtSettings:ExpireHours"], out var h) ? h : 8;
+            var token = new JwtSecurityToken(
+                claims: claims,
+                expires: DateTime.UtcNow.AddHours(hours),
+                signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 
-            var token = tokenHandler.CreateToken(tokenDescriptor);
-            return tokenHandler.WriteToken(token);
+            return Ok(new
+            {
+                token = new JwtSecurityTokenHandler().WriteToken(token),
+                userId = user.UserId,
+                username = user.Username,
+                fullName = user.FullName,
+                role = user.Role
+            });
         }
-    }
 
-    // Lớp DTO hứng dữ liệu đăng nhập từ Client gửi lên
-    public class LoginRequestDto
-    {
-        [Required(ErrorMessage = "Tài khoản không được để trống!")]
-        public string Username { get; set; } = string.Empty;
+        // POST /api/auth/logout - JWT không lưu phiên phía server, client xóa token là đăng xuất
+        [HttpPost("logout")]
+        [Authorize]
+        public IActionResult Logout() => Ok(new { message = "Đã đăng xuất." });
 
-        [Required(ErrorMessage = "Mật khẩu không được để trống!")]
-        public string Password { get; set; } = string.Empty;
+        // GET /api/auth/me
+        [HttpGet("me")]
+        [Authorize]
+        public IActionResult Me() => Ok(new
+        {
+            username = User.Identity?.Name,
+            role = User.FindFirstValue(ClaimTypes.Role)
+        });
     }
 }

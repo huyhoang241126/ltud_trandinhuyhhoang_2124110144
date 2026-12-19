@@ -1,42 +1,33 @@
 namespace MiniSupermarket.WinForms
 {
-    // Form menu chính: mở 2 phân hệ Nhóm hàng và Khách hàng
+    /// <summary>Màn hình chính: hiển thị người dùng, phân quyền menu theo vai trò, đăng xuất.</summary>
     public partial class FormMain : Form
     {
+        /// <summary>true nếu người dùng bấm Đăng xuất (để Program quay lại màn hình đăng nhập).</summary>
+        public bool LoggedOut { get; private set; }
+
         public FormMain()
         {
             InitializeComponent();
-            this.Text = $"SafeFood - Mini SuperMarket - Quyền hiện tại: {SessionManager.CurrentRole}";
+
+            lblWelcome.Text = $"Xin chào, {Session.FullName}  |  Vai trò: {Session.Role}";
+
+            // Phân cấp: chỉ bật phân hệ mà vai trò được phép dùng
+            btnCategory.Enabled = Session.CanManageCategories;
+            btnCustomer.Enabled = Session.CanManageCustomers;
+
+            btnCategory.Click += (_, _) => new FormCategoryManagement().ShowDialog(this);
+            btnCustomer.Click += (_, _) => new FormCustomerManagement().ShowDialog(this);
+            btnLogout.Click += (_, _) => Logout();
         }
 
-        private void btnCategories_Click(object sender, EventArgs e)
+        private async void Logout()
         {
-            new FormCategoryManagement().Show();
-        }
-
-        private void btnCustomers_Click(object sender, EventArgs e)
-        {
-            new FormCustomerManagement().Show();
-        }
-
-        // Đăng xuất: xóa Token + Role trong SessionManager, đóng các form con rồi quay về FormLogin
-        private void btnLogout_Click(object sender, EventArgs e)
-        {
-            var confirm = MessageBox.Show("Bạn có chắc muốn đăng xuất?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm != DialogResult.Yes) return;
-
-            SessionManager.JwtToken = string.Empty;
-            SessionManager.CurrentRole = string.Empty;
-
-            // Đóng các form quản lý đang mở (Nhóm hàng, Khách hàng)
-            foreach (Form f in Application.OpenForms.Cast<Form>().ToList())
-            {
-                if (f is FormCategoryManagement || f is FormCustomerManagement) f.Close();
-            }
-
-            // Retry = báo cho FormLogin biết đây là đăng xuất (hiện lại màn hình đăng nhập) chứ không phải thoát ứng dụng
-            this.DialogResult = DialogResult.Retry;
-            this.Close();
+            if (MessageBox.Show("Bạn có chắc muốn đăng xuất?", "Đăng xuất", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            try { await ApiClient.Http.PostAsync("auth/logout", null); } catch { /* bỏ qua lỗi mạng */ }
+            Session.Clear();
+            LoggedOut = true;
+            Close();
         }
     }
 }

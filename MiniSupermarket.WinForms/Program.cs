@@ -6,8 +6,17 @@ namespace MiniSupermarket.WinForms
         static void Main()
         {
             ApplicationConfiguration.Initialize();
-            // Form khởi chạy đầu tiên là FormLogin (đăng nhập) thay vì FormMain
-            Application.Run(new FormLogin());
+
+            // Vòng lặp: Đăng nhập -> Màn hình chính -> (Đăng xuất) -> quay lại Đăng nhập
+            while (true)
+            {
+                using var login = new FormLogin();
+                if (login.ShowDialog() != DialogResult.OK) break;
+
+                var main = new FormMainShell();
+                Application.Run(main);
+                if (!main.LoggedOut) break;   // đóng cửa sổ = thoát ứng dụng
+            }
         }
     }
 }

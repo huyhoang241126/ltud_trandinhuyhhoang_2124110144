@@ -6,119 +6,87 @@ using MiniSupermarket.API.Models;
 
 namespace MiniSupermarket.API.Controllers
 {
-    [Route("api/[controller]")] // Định tuyến cơ sở: /api/customers
+    [Authorize(Roles = "Admin,Cashier")]
+    [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin,Cashier")] // Yêu cầu đăng nhập bằng quyền Admin hoặc Cashier (Buổi 2)
     public class CustomersController : ControllerBase
     {
         private readonly SupermarketDbContext _context;
+        public CustomersController(SupermarketDbContext context) => _context = context;
 
-        // Tiêm DbContext thông qua Constructor Injection (thay cho danh sách In-Memory ở Buổi 1, 2)
-        public CustomersController(SupermarketDbContext context)
-        {
-            _context = context;
-        }
-
-        // 1. READ: Lấy toàn bộ danh sách khách hàng từ SQL Server (GET /api/customers)
+        // GET /api/customers
         [HttpGet]
         public async Task<IActionResult> GetAll()
-        {
-            var list = await _context.Customers
-                .AsNoTracking()
-                .OrderBy(c => c.CustomerId)
-                .ToListAsync();
-            return Ok(list);
-        }
+            => Ok(await _context.Customers.AsNoTracking().OrderBy(c => c.CustomerId).ToListAsync());
 
-        // 2. READ: Lấy chi tiết một khách hàng theo ID (GET /api/customers/{id})
-        [HttpGet("{id}")]
+        // GET /api/customers/{id}
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
             var customer = await _context.Customers.FindAsync(id);
-            if (customer == null)
-            {
-                return NotFound(new { message = "Không tìm thấy khách hàng!" });
-            }
+            if (customer == null) return NotFound(new { message = "Không tìm thấy khách hàng!" });
             return Ok(customer);
         }
 
-        // 3. SEARCH: Tìm kiếm khách hàng theo Tên hoặc Số điện thoại (GET /api/customers/search?keyword=...)
+        // GET /api/customers/search?keyword=...  (theo tên hoặc số điện thoại)
         [HttpGet("search")]
         public async Task<IActionResult> Search([FromQuery] string keyword)
         {
             if (string.IsNullOrWhiteSpace(keyword))
-            {
-                return BadRequest(new { message = "Vui lòng nhập tên hoặc số điện thoại cần tìm!" });
-            }
+                return BadRequest(new { message = "Vui lòng nhập từ khóa tìm kiếm!" });
 
-            keyword = keyword.Trim();
-
-            var result = await _context.Customers
-                .AsNoTracking()
+            var result = await _context.Customers.AsNoTracking()
                 .Where(c => c.CustomerName.Contains(keyword) || c.PhoneNumber.Contains(keyword))
-                .OrderBy(c => c.CustomerId)
                 .ToListAsync();
-
             return Ok(result);
         }
 
-        // 4. CREATE: Thêm mới khách hàng thành viên vào CSDL (POST /api/customers)
+        // POST /api/customers
         [HttpPost]
+        [Authorize(Roles = "Admin,Cashier")]
         public async Task<IActionResult> Create([FromBody] Customer newCustomer)
         {
-            // [ApiController] đã tự kiểm tra Data Annotations (Buổi 2) và trả 400 BadRequest nếu dữ liệu sai.
-
-            // Kiểm tra trùng số điện thoại
+            if (!ModelState.IsValid) return BadRequest(ModelState);
             if (await _context.Customers.AnyAsync(c => c.PhoneNumber == newCustomer.PhoneNumber))
-            {
-                return Conflict(new { message = "Số điện thoại này đã tồn tại trong hệ thống!" });
-            }
+                return Conflict(new { message = "Số điện thoại đã được đăng ký!" });
 
-            // Luôn để SQL Server tự sinh ID (Identity), bỏ qua ID mà Client có thể gửi lên
             newCustomer.CustomerId = 0;
-
             _context.Customers.Add(newCustomer);
             await _context.SaveChangesAsync();
-
             return CreatedAtAction(nameof(GetById), new { id = newCustomer.CustomerId }, newCustomer);
         }
 
-        // 5. UPDATE: Cập nhật thông tin và hạng thẻ khách hàng (PUT /api/customers/{id})
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] Customer updateCustomer)
+        // PUT /api/customers/{id}
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,Cashier")]
+        public async Task<IActionResult> Update(int id, [FromBody] Customer updated)
         {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
             var customer = await _context.Customers.FindAsync(id);
-            if (customer == null)
-            {
-                return NotFound(new { message = "Không tìm thấy khách hàng cần sửa!" });
-            }
+            if (customer == null) return NotFound(new { message = "Không tìm thấy khách hàng cần sửa!" });
 
-            // Số điện thoại mới không được trùng với một khách hàng khác
-            if (await _context.Customers.AnyAsync(c => c.PhoneNumber == updateCustomer.PhoneNumber && c.CustomerId != id))
-            {
-                return Conflict(new { message = "Số điện thoại này đã thuộc về một khách hàng khác!" });
-            }
+            if (await _context.Customers.AnyAsync(c => c.PhoneNumber == updated.PhoneNumber && c.CustomerId != id))
+                return Conflict(new { message = "Số điện thoại đã thuộc về khách hàng khác!" });
 
-            customer.CustomerName = updateCustomer.CustomerName;
-            customer.PhoneNumber = updateCustomer.PhoneNumber;
-            customer.Address = updateCustomer.Address;
-            customer.RewardPoints = updateCustomer.RewardPoints;
-            customer.MembershipRank = updateCustomer.MembershipRank;
-
+            customer.CustomerName = updated.CustomerName;
+            customer.PhoneNumber = updated.PhoneNumber;
+            customer.Address = updated.Address;
+            customer.RewardPoints = updated.RewardPoints;
+            customer.MembershipRank = updated.MembershipRank;
             await _context.SaveChangesAsync();
             return NoContent();
         }
 
-        // 6. DELETE: Chỉ tài khoản có Role = Admin mới được phép xóa khách hàng (DELETE /api/customers/{id})
-        [HttpDelete("{id}")]
+        // DELETE /api/customers/{id}
+        [HttpDelete("{id:int}")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var customer = await _context.Customers.FindAsync(id);
-            if (customer == null)
-            {
-                return NotFound(new { message = "Không tìm thấy khách hàng cần xóa!" });
-            }
+            if (customer == null) return NotFound(new { message = "Không tìm thấy khách hàng cần xóa!" });
+
+            if (await _context.Orders.AnyAsync(o => o.CustomerId == id))
+                return Conflict(new { message = "Khách hàng đã có hóa đơn, không thể xóa!" });
 
             _context.Customers.Remove(customer);
             await _context.SaveChangesAsync();
