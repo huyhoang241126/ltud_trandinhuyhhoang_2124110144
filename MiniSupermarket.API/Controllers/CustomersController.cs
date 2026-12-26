@@ -6,7 +6,7 @@ using MiniSupermarket.API.Models;
 
 namespace MiniSupermarket.API.Controllers
 {
-    [Authorize(Roles = "Admin,Cashier")]
+    [Authorize(Roles = "Admin,Cashier,Warehouse")]
     [Route("api/[controller]")]
     [ApiController]
     public class CustomersController : ControllerBase

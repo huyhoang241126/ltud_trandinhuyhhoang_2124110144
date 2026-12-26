@@ -73,7 +73,7 @@ namespace MiniSupermarket.API.Controllers
                 .OrderBy(p => p.StockQuantity).ToListAsync());
 
         [HttpPost]
-        [Authorize(Roles = "Admin,Warehouse")]
+        [Authorize(Roles = "Admin,Warehouse,Cashier")]
         public async Task<IActionResult> Create([FromBody] Product product)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -90,7 +90,7 @@ namespace MiniSupermarket.API.Controllers
         }
 
         [HttpPut("{id:int}")]
-        [Authorize(Roles = "Admin,Warehouse")]
+        [Authorize(Roles = "Admin,Warehouse,Cashier")]
         public async Task<IActionResult> Update(int id, [FromBody] Product updated)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);

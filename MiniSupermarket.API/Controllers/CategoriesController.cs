@@ -39,7 +39,7 @@ namespace MiniSupermarket.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin,Warehouse")]
+        [Authorize(Roles = "Admin,Warehouse,Cashier")]
         public async Task<IActionResult> Create([FromBody] Category newCat)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -53,7 +53,7 @@ namespace MiniSupermarket.API.Controllers
         }
 
         [HttpPut("{id:int}")]
-        [Authorize(Roles = "Admin,Warehouse")]
+        [Authorize(Roles = "Admin,Warehouse,Cashier")]
         public async Task<IActionResult> Update(int id, [FromBody] Category updateCat)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);

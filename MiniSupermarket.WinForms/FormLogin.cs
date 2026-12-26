@@ -8,6 +8,8 @@ namespace MiniSupermarket.WinForms
         public FormLogin()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
+            lblTitle.ForeColor = UiTheme.Primary;
             AcceptButton = btnLogin;
             CancelButton = btnExit;
             btnLogin.Click += async (_, _) => await LoginAsync();

@@ -19,6 +19,7 @@ namespace MiniSupermarket.WinForms
             _bs.DataSource = _cart;
             dgvCart.DataSource = _bs;
             ActiveControl = txtBarcode;
+            BuildProductPicker();   // danh sách sản phẩm để chọn bán (FormPOS.Products.cs)
 
             // Chỉ cho sửa cột Số lượng
             dgvCart.DataBindingComplete += (_, _) =>
@@ -262,6 +263,7 @@ namespace MiniSupermarket.WinForms
             lblCustomerName.Text = "Khách vãng lai";
             _customerInvalid = false;
             RefreshTotals();
+            _ = LoadProductsAsync();   // cập nhật lại tồn kho sau khi bán
             txtBarcode.Focus();
         }
     }

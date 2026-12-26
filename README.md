@@ -37,7 +37,7 @@ Dữ liệu hóa đơn khớp nhau: `TotalItems` = tổng `Quantity`, `FinalAmou
 
 ## Đăng nhập, đăng xuất và phân quyền (JWT)
 - `POST /api/auth/login` trả JWT kèm vai trò; `POST /api/auth/logout`; `GET /api/auth/me`.
-- Vai trò: **Admin** (toàn quyền, được xóa) · **Warehouse** (Nhóm hàng, Sản phẩm) · **Cashier** (POS, Khách hàng, xem Sản phẩm).
+- Vai trò: **Admin** (toàn quyền, được xóa) · **Warehouse** (POS, Nhóm hàng, Sản phẩm) · **Cashier** (POS, Nhóm hàng, Sản phẩm, Khách hàng).
 - WinForms: `FormLogin` → `FormMainShell` (menu bật/tắt theo vai trò, nút Đăng xuất quay về đăng nhập).
 - 15 tài khoản mẫu, mật khẩu đều là `123456`: admin01, admin02, admin_backup, supervisor (Admin) · cashier01–06 (Cashier) · ware01–05 (Warehouse).
 - Swagger: bấm **Authorize**, dán token lấy từ `/api/auth/login`.
@@ -74,13 +74,13 @@ Dữ liệu hóa đơn khớp nhau: `TotalItems` = tổng `Quantity`, `FinalAmou
 | Vai trò | Form mặc định | Form được mở | Bị chặn |
 |---|---|---|---|
 | **Admin** | FormCategoryManagement | Tất cả 6 màn hình | Không |
-| **Cashier** | FormPOS | FormPOS, FormCustomerManagement | Kho, sửa giá sản phẩm, báo cáo, tài khoản |
-| **Warehouse** | FormProductManagement | FormProductManagement, FormCategoryManagement | POS, doanh thu, tài khoản, khách hàng |
+| **Cashier** | FormPOS | FormPOS, FormCategoryManagement, FormProductManagement, FormCustomerManagement | Báo cáo, tài khoản |
+| **Warehouse** | FormProductManagement | FormPOS, FormProductManagement, FormCategoryManagement | Doanh thu, tài khoản, quản lý khách hàng |
 
 ### Bảo vệ nhiều lớp (Defense-in-Depth)
 1. **Giao diện**: `ApplyRolePermissions` ẩn các nút không thuộc vai trò.
 2. **Action**: mỗi sự kiện bấm nút trong `FormMainShell` kiểm tra lại quyền bằng `Session.Can...` trước khi mở Form.
-3. **API**: `[Authorize(Roles = ...)]` trên controller – `/api/users` và `/api/reports` chỉ Admin, `/api/orders` chỉ Admin + Cashier.
+3. **API**: `[Authorize(Roles = ...)]` trên controller – `/api/users` và `/api/reports` chỉ Admin, `/api/orders` cho Admin + Cashier + Warehouse.
 
 ### Thanh toán POS (`POST /api/orders/checkout`)
 - Giá và tên thu ngân lấy từ máy chủ (CSDL, JWT) – client chỉ gửi mã sản phẩm + số lượng.
@@ -88,7 +88,7 @@ Dữ liệu hóa đơn khớp nhau: `TotalItems` = tổng `Quantity`, `FinalAmou
 - Không nhập SĐT = khách vãng lai (tự tạo khách `0000000000` ở lần đầu).
 
 ### Kiểm thử nhanh
-- `admin01` → thấy đủ 6 nút; `cashier01` → chỉ POS + Khách hàng; `ware01` → chỉ Danh mục + Sản phẩm.
+- `admin01` → thấy đủ 6 nút; `cashier01` → POS + Danh mục + Sản phẩm + Khách hàng; `ware01` → POS + Danh mục + Sản phẩm.
 - Dữ liệu mẫu có hóa đơn từ 01/10/2026 – chọn ngày này trong `FormQuickReport` để xem số liệu.
 - Mở Swagger, đăng nhập `cashier01` rồi gọi `GET /api/reports/daily` → phải trả **403**.
 

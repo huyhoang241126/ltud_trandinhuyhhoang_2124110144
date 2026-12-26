@@ -4,19 +4,19 @@ namespace MiniSupermarket.WinForms
 {
     public class Category
     {
-        public int CategoryId { get; set; }
-        public string CategoryName { get; set; } = string.Empty;
-        public string? Description { get; set; }
+        [DisplayName("Mã nhóm")] public int CategoryId { get; set; }
+        [DisplayName("Tên nhóm hàng")] public string CategoryName { get; set; } = string.Empty;
+        [DisplayName("Mô tả")] public string? Description { get; set; }
     }
 
     public class Customer
     {
-        public int CustomerId { get; set; }
-        public string CustomerName { get; set; } = string.Empty;
-        public string PhoneNumber { get; set; } = string.Empty;
-        public string? Address { get; set; }
-        public int RewardPoints { get; set; }
-        public string MembershipRank { get; set; } = "Chuẩn";
+        [DisplayName("Mã KH")] public int CustomerId { get; set; }
+        [DisplayName("Họ tên")] public string CustomerName { get; set; } = string.Empty;
+        [DisplayName("Số điện thoại")] public string PhoneNumber { get; set; } = string.Empty;
+        [DisplayName("Địa chỉ")] public string? Address { get; set; }
+        [DisplayName("Điểm thưởng")] public int RewardPoints { get; set; }
+        [DisplayName("Hạng thẻ")] public string MembershipRank { get; set; } = "Chuẩn";
     }
 
     // ===== Buổi 4 =====

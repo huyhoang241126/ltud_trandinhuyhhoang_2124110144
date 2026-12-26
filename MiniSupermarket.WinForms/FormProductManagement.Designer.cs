@@ -33,9 +33,9 @@ namespace MiniSupermarket.WinForms
             lblFilter.AutoSize = true; lblFilter.Location = new Point(295, 20); lblFilter.Text = "Nhóm hàng:";
             cboFilterCategory.Name = "cboFilterCategory"; cboFilterCategory.DropDownStyle = ComboBoxStyle.DropDownList;
             cboFilterCategory.Location = new Point(375, 16); cboFilterCategory.Width = 180;
-            btnSearch.Name = "btnSearch"; btnSearch.Text = "Tìm kiếm"; btnSearch.Location = new Point(570, 14); btnSearch.Size = new Size(85, 28);
-            btnLoad.Name = "btnLoad"; btnLoad.Text = "Tải lại"; btnLoad.Location = new Point(662, 14); btnLoad.Size = new Size(85, 28);
-            pnlSearch.Dock = DockStyle.Top; pnlSearch.Height = 56; pnlSearch.BackColor = Color.White;
+            btnSearch.Name = "btnSearch"; btnSearch.Text = "Tìm kiếm"; btnSearch.Location = new Point(105, 54); btnSearch.Size = new Size(110, 34);
+            btnLoad.Name = "btnLoad"; btnLoad.Text = "Tải lại"; btnLoad.Location = new Point(225, 54); btnLoad.Size = new Size(110, 34);
+            pnlSearch.Dock = DockStyle.Top; pnlSearch.Height = 100; pnlSearch.BackColor = Color.White;
             pnlSearch.Controls.AddRange(new Control[] { lblSearch, txtSearchBarcode, lblFilter, cboFilterCategory, btnSearch, btnLoad });
 
             // ---- Khung chi tiết bên phải ----

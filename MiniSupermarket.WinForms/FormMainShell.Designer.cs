@@ -18,11 +18,13 @@ namespace MiniSupermarket.WinForms
             btnPOS = new Button(); btnCategory = new Button(); btnProduct = new Button();
             btnCustomer = new Button(); btnReports = new Button(); btnUserManage = new Button();
             btnLogout = new Button();
+            btnInvoices = new Button();
             SuspendLayout();
 
-            var sidebarColor = Color.FromArgb(24, 30, 48);
+            var sidebarColor = UiTheme.PrimaryDark;
 
             // ---- Các nút điều hướng trên Sidebar ----
+            btnInvoices.Name = "btnInvoices"; btnInvoices.Text = "🧾  Quản lý Hóa đơn";
             btnPOS.Name = "btnPOS"; btnPOS.Text = "🛒  Bán hàng (POS)";
             btnCategory.Name = "btnCategory"; btnCategory.Text = "📁  Quản lý Danh mục";
             btnProduct.Name = "btnProduct"; btnProduct.Text = "📦  Quản lý Sản phẩm";
@@ -30,13 +32,13 @@ namespace MiniSupermarket.WinForms
             btnReports.Name = "btnReports"; btnReports.Text = "📊  Báo cáo Doanh thu";
             btnUserManage.Name = "btnUserManage"; btnUserManage.Text = "🛡  Quản trị Tài khoản";
             btnLogout.Name = "btnLogout"; btnLogout.Text = "🚪  Đăng xuất";
-            foreach (var b in new[] { btnPOS, btnCategory, btnProduct, btnCustomer, btnReports, btnUserManage, btnLogout })
+            foreach (var b in new[] { btnPOS, btnCategory, btnProduct, btnCustomer, btnReports, btnUserManage, btnLogout, btnInvoices })
             {
                 b.Dock = DockStyle.Top;
                 b.Height = 45;
                 b.FlatStyle = FlatStyle.Flat;
                 b.FlatAppearance.BorderSize = 0;
-                b.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 48, 76);
+                b.FlatAppearance.MouseOverBackColor = UiTheme.PrimaryHover;
                 b.BackColor = sidebarColor;
                 b.ForeColor = Color.White;
                 b.Font = new Font("Segoe UI", 10.5F);
@@ -69,6 +71,7 @@ namespace MiniSupermarket.WinForms
             panelSidebar.Controls.Add(btnCustomer);
             panelSidebar.Controls.Add(btnProduct);
             panelSidebar.Controls.Add(btnCategory);
+            panelSidebar.Controls.Add(btnInvoices);
             panelSidebar.Controls.Add(btnPOS);
             panelSidebar.Controls.Add(lblLogo);
             panelSidebar.Controls.Add(panelUserFooter);
@@ -108,6 +111,6 @@ namespace MiniSupermarket.WinForms
 
         private Panel panelSidebar, panelTopHeader, panelMainContent, panelUserFooter;
         private Label lblLogo, lblTitle, lblUserInfo;
-        private Button btnPOS, btnCategory, btnProduct, btnCustomer, btnReports, btnUserManage, btnLogout;
+        private Button btnInvoices, btnPOS, btnCategory, btnProduct, btnCustomer, btnReports, btnUserManage, btnLogout;
     }
 }

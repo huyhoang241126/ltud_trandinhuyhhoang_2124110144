@@ -13,6 +13,7 @@ namespace MiniSupermarket.WinForms
         private void InitializeComponent()
         {
             dgvCart = new DataGridView();
+            var pnlCart = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 0, 0, 12), BackColor = Color.White };
             pnlTop = new Panel(); pnlRight = new Panel();
             lblBarcode = new Label(); lblPhone = new Label(); lblCustomerName = new Label();
             txtBarcode = new TextBox(); txtCustomerPhone = new TextBox();
@@ -33,7 +34,7 @@ namespace MiniSupermarket.WinForms
             txtCustomerPhone.Name = "txtCustomerPhone"; txtCustomerPhone.Location = new Point(340, 34);
             txtCustomerPhone.Width = 200; txtCustomerPhone.Font = new Font("Segoe UI", 14F);
             lblCustomerName.Name = "lblCustomerName"; lblCustomerName.AutoSize = true;
-            lblCustomerName.Location = new Point(560, 40);
+            lblCustomerName.Location = new Point(560, 38);
             lblCustomerName.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             lblCustomerName.Text = "Khách vãng lai";
 
@@ -43,7 +44,7 @@ namespace MiniSupermarket.WinForms
             pnlTop.Controls.Add(lblCustomerName);
 
             // ---- Cột phải: tổng tiền, tiền khách đưa, tiền thối, nút ----
-            lblTotalCaption.AutoSize = true; lblTotalCaption.Location = new Point(16, 16);
+            lblTotalCaption.AutoSize = true; lblTotalCaption.Location = new Point(16, 10);
             lblTotalCaption.Font = new Font("Segoe UI", 10F, FontStyle.Bold); lblTotalCaption.Text = "TỔNG CỘNG";
             lblTotalAmount.Name = "lblTotalAmount"; lblTotalAmount.Location = new Point(16, 40);
             lblTotalAmount.Size = new Size(296, 50); lblTotalAmount.Font = new Font("Segoe UI", 24F, FontStyle.Bold);
@@ -88,7 +89,8 @@ namespace MiniSupermarket.WinForms
 
             AutoScaleMode = AutoScaleMode.None;
             ClientSize = new Size(1000, 600);
-            Controls.Add(dgvCart);
+            pnlCart.Controls.Add(dgvCart);
+            Controls.Add(pnlCart);
             Controls.Add(pnlTop);
             Controls.Add(pnlRight);
             Name = "FormPOS";

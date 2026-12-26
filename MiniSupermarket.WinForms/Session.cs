@@ -14,10 +14,10 @@ namespace MiniSupermarket.WinForms
         public static bool IsWarehouse => Role == "Warehouse";
 
         // Quyền xem từng phân hệ (khớp với phân quyền ở API)
-        public static bool CanManageCategories => IsAdmin || IsWarehouse;
+        public static bool CanManageCategories => IsAdmin || IsCashier || IsWarehouse;
         public static bool CanManageCustomers => IsAdmin || IsCashier;
-        public static bool CanManageProducts => IsAdmin || IsWarehouse;
-        public static bool CanUsePOS => IsAdmin || IsCashier;
+        public static bool CanManageProducts => IsAdmin || IsCashier || IsWarehouse;
+        public static bool CanUsePOS => IsAdmin || IsCashier || IsWarehouse;
         // Chỉ Admin được xem báo cáo, quản trị tài khoản và xóa dữ liệu
         public static bool CanViewReports => IsAdmin;
         public static bool CanManageUsers => IsAdmin;

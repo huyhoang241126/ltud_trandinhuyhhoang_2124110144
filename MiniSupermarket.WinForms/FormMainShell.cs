@@ -6,8 +6,8 @@ namespace MiniSupermarket.WinForms
     /// </summary>
     public partial class FormMainShell : Form
     {
-        private static readonly Color SidebarColor = Color.FromArgb(24, 30, 48);
-        private static readonly Color ActiveColor = Color.FromArgb(41, 100, 180);
+        private static readonly Color SidebarColor = UiTheme.PrimaryDark;
+        private static readonly Color ActiveColor = UiTheme.Primary;
 
         // Form con đang được hiển thị trong panelMainContent
         private Form? _activeForm = null;
@@ -24,6 +24,7 @@ namespace MiniSupermarket.WinForms
             btnProduct.Click += btnProduct_Click;
             btnCustomer.Click += btnCustomer_Click;
             btnReports.Click += btnReports_Click;
+            btnInvoices.Click += (_, _) => OpenChildForm(new FormInvoices(), "QUẢN LÝ HÓA ĐƠN BÁN HÀNG", btnInvoices);
             btnUserManage.Click += btnUserManage_Click;
             btnLogout.Click += btnLogout_Click;
             Load += FormMainShell_Load;
@@ -59,6 +60,7 @@ namespace MiniSupermarket.WinForms
             panelMainContent.Tag = childForm;
             lblTitle.Text = screenTitle;
             childForm.BringToFront();
+            UiTheme.Apply(childForm);
             childForm.Show();
         }
 
@@ -77,11 +79,12 @@ namespace MiniSupermarket.WinForms
             var (pos, category, product, customer, reports, users) = role.ToUpperInvariant() switch
             {
                 "ADMIN"     => (true,  true,  true,  true,  true,  true),   // toàn quyền
-                "CASHIER"   => (true,  false, false, true,  false, false),  // POS + Khách hàng
-                "WAREHOUSE" => (false, true,  true,  false, false, false),  // Danh mục + Sản phẩm
+                "CASHIER"   => (true,  true,  true,  true,  false, false),  // POS + Danh mục + Sản phẩm + Khách hàng
+                "WAREHOUSE" => (true,  true,  true,  false, false, false),  // POS + Danh mục + Sản phẩm
                 _           => (false, false, false, false, false, false)   // vai trò lạ: không cấp quyền gì
             };
             btnPOS.Visible = pos;
+            btnInvoices.Visible = pos;   // ai bán hàng thì xem được hóa đơn
             btnCategory.Visible = category;
             btnProduct.Visible = product;
             btnCustomer.Visible = customer;

@@ -26,7 +26,7 @@ namespace MiniSupermarket.API.Controllers
     }
 
     /// <summary>Thanh toán tại quầy POS (Buổi 4) - Admin và Cashier.</summary>
-    [Authorize(Roles = "Admin,Cashier")]
+    [Authorize(Roles = "Admin,Cashier,Warehouse")]
     [Route("api/[controller]")]
     [ApiController]
     public class OrdersController : ControllerBase
@@ -97,7 +97,11 @@ namespace MiniSupermarket.API.Controllers
             // 3. Tạo hóa đơn: HDyyyyMMdd-NNN
             var now = DateTime.Now;
             var prefix = $"HD{now:yyyyMMdd}-";
-            var seq = await _context.Orders.CountAsync(o => o.OrderCode.StartsWith(prefix)) + 1;
+            // Lay so lon nhat + 1 (dem so dong se bi trung ma sau khi huy don)
+            var codes = await _context.Orders.Where(o => o.OrderCode.StartsWith(prefix))
+                .Select(o => o.OrderCode).ToListAsync();
+            var seq = codes.Select(c => int.TryParse(c.AsSpan(prefix.Length), out var n) ? n : 0)
+                .DefaultIfEmpty(0).Max() + 1;
             var finalAmount = details.Sum(d => d.LineTotal);
             var points = isMember ? (int)(finalAmount / 10000m) : 0;   // 10.000đ = 1 điểm (như dữ liệu mẫu)
 
